@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>اكشف بدري عشان تطمن — Oral Pathology Playbook</title>
+  <style>
+    :root {
+      --bg: #f4f8f6;
+      --card: #ffffff;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --err-bg: #fef2f2;
+      --err-text: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.4rem; color: var(--primary-dark); }
+    p.sub { margin: 0 0 20px; color: var(--muted); font-size: 0.95rem; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem; }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #fff;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .full { grid-column: 1 / -1; }
+    .actions {
+      margin-top: 18px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: 0;
+      border-radius: 10px;
+      padding: 11px 22px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: var(--primary-dark); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    #statusBox {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      display: none;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    #statusBox.ok { display: block; background: var(--ok-bg); color: var(--ok-text); border: 1px solid #a7f3d0; }
+    #statusBox.err { display: block; background: var(--err-bg); color: var(--err-text); border: 1px solid #fecaca; }
+    .cases { margin-top: 28px; }
+    .cases h2 { font-size: 1.1rem; margin: 0 0 12px; color: var(--primary-dark); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: right; }
+    th { background: #f1f5f9; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>تسجيل وإرسال حالة مريض جديدة — اكشف بدري عشان تطمن</h1>
+    <p class="sub">د. مفيدة مصطفى — ربط مباشر مع قاعدة بيانات Supabase (oral_pathology_cases)</p>
+
+    <form id="caseForm" novalidate>
+      <div class="grid">
+        <div>
+          <label for="patient_name">اسم المريض *</label>
+          <input id="patient_name" name="patient_name" type="text" required placeholder="مثال: منى محمد" />
+        </div>
+        <div>
+          <label for="doctor_name">اسم الطبيب المرسل *</label>
+          <input id="doctor_name" name="doctor_name" type="text" required placeholder="مثال: د. محمد منجي" />
+        </div>
+        <div class="full">
+          <label for="lesion_category">تصنيف الآفة الفموية (lesion_category) *</label>
+          <select id="lesion_category" name="lesion_category" required>
+            <option value="">اختر التصنيف...</option>
+            <option value="قرحة فموية مستمرة أكثر من أسبوعين">قرحة فموية مستمرة أكثر من أسبوعين</option>
+            <option value="آفة بيضاء (Leukoplakia)">آفة بيضاء (Leukoplakia)</option>
+            <option value="آفة حمراء (Erythroplakia)">آفة حمراء (Erythroplakia)</option>
+            <option value="تورم أو كتلة فموية">تورم أو كتلة فموية</option>
+            <option value="تصبغ غير طبيعي">تصبغ غير طبيعي</option>
+          </select>
+        </div>
+        <div class="full">
+          <label for="clinical_notes">الوصف السريري ومدة الآفة والتوصية (clinical_notes)</label>
+          <textarea id="clinical_notes" name="clinical_notes" placeholder="اكتب الموقع، المدة، الأعراض، والتوصية..."></textarea>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="submitCaseBtn" type="submit">إرسال الحالة ▸</button>
+        <button id="refreshBtn" type="button" style="background:#334155;">تحديث القائمة</button>
+      </div>
+    </form>
+
+    <div id="statusBox" role="status" aria-live="polite"></div>
+
+    <div class="cases">
+      <h2>الحالات المسجلة في Supabase</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>المريض</th>
+            <th>الطبيب</th>
+            <th>التصنيف</th>
+            <th>الملاحظات السريرية</th>
+          </tr>
+        </thead>
+        <tbody id="casesBody">
+          <tr><td colspan="4">جاري التحميل...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const SUPABASE_URL = "https://tapkamayayvcifzdiihb.supabase.co";
+    // ضعي المفتاح الكامل من Supabase (تأكدي أنه غير مقطوع في النهاية)
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ZX0jQNAVIesetuB1QkJh3w_KHQCkf9e";
+
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const form = document.getElementById("caseForm");
+    const submitBtn = document.getElementById("submitCaseBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const statusBox = document.getElementById("statusBox");
+    const casesBody = document.getElementById("casesBody");
+
+    function showStatus(type, message) {
+      statusBox.className = type;
+      statusBox.textContent = message;
+      statusBox.style.display = "block";
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function loadCases() {
+      casesBody.innerHTML = '<tr><td colspan="4">جاري التحميل...</td></tr>';
+      const { data, error } = await supabaseClient
+        .from("oral_pathology_cases")
+        .select("id, patient_name, doctor_name, lesion_category, clinical_notes")
+        .order("id", { ascending: false });
+
+      if (error) {
+        casesBody.innerHTML = '<tr><td colspan="4">تعذر تحميل الحالات من Supabase.</td></tr>';
+        showStatus("err", "خطأ أثناء قراءة الحالات: " + error.message);
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        casesBody.innerHTML = '<tr><td colspan="4">لا توجد حالات مسجلة بعد.</td></tr>';
+        return;
+      }
+
+      casesBody.innerHTML = data.map((row) => `
+        <tr>
+          <td>${escapeHtml(row.patient_name)}</td>
+          <td>${escapeHtml(row.doctor_name)}</td>
+          <td>${escapeHtml(row.lesion_category)}</td>
+          <td>${escapeHtml(row.clinical_notes)}</td>
+        </tr>
+      `).join("");
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const patient_name = document.getElementById("patient_name").value.trim();
+      const doctor_name = document.getElementById("doctor_name").value.trim();
+      const lesion_category = document.getElementById("lesion_category").value.trim();
+      const clinical_notes = document.getElementById("clinical_notes").value.trim();
+
+      if (!patient_name || !doctor_name || !lesion_category) {
+        showStatus("err", "من فضلكِ أدخلي اسم المريض، اسم الطبيب المرسل، وتصنيف الآفة قبل الإرسال.");
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "جاري الإرسال...";
+
+      try {
+        const { error } = await supabaseClient
+          .from("oral_pathology_cases")
+          .insert([{ patient_name, doctor_name, lesion_category, clinical_notes }]);
+
+        if (error) {
+          showStatus("err", "فشل حفظ الحالة في Supabase: " + error.message);
+          return;
+        }
+
+        showStatus("ok", "تم إرسال وحفظ حالة المريض (" + patient_name + ") بنجاح في جدول oral_pathology_cases.");
+        form.reset();
+        await loadCases();
+      } catch (err) {
+        showStatus("err", "حدث خطأ غير متوقع أثناء الإرسال: " + (err?.message || err));
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "إرسال الحالة ▸";
+      }
+    });
+
+    refreshBtn.addEventListener("click", loadCases);
+    loadCases();
+  </script>
+</body>
+</html>
